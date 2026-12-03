@@ -6,7 +6,7 @@
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "1.20.0"
+    "version": "1.21.0"
   },
   "servers": [
     {
@@ -1687,7 +1687,7 @@
         ],
         "operationId": "listEvaluators",
         "summary": "List evaluators",
-        "description": "List active evaluators using their latest definitions. Archived evaluators are excluded. Requires project.evaluator.list.",
+        "description": "List active evaluators using their latest definitions by default. Set published=true to list published definitions. Archived evaluators are excluded. Requires project.evaluator.list.",
         "security": [
           {
             "DataPlaneApiKey": []
@@ -1727,6 +1727,30 @@
               "default": 20
             },
             "description": "Maximum number of evaluators or versions per page."
+          },
+          {
+            "in": "query",
+            "name": "published",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Use the published definition and exclude unpublished evaluators when true."
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "python",
+                "llm",
+                "human"
+              ]
+            },
+            "description": "Filter by the type of the definition selected by published."
           }
         ],
         "responses": {
@@ -2374,15 +2398,22 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "createMetric",
+        "operationId": "createMetricLegacy",
         "security": [
           {
             "BearerAuth": []
           }
         ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "createMetric",
+          "discriminator": "project_id"
+        },
         "x-cli-name": "create",
         "x-ts-sdk-name": "create",
-        "summary": "Create a new metric",
+        "summary": "Create a new metric (deprecated)",
+        "description": "Deprecated. Use `POST /v1/projects/{project_id}/metrics` with a data plane API key instead.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2410,7 +2441,7 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "updateMetricLegacy",
+        "operationId": "updateMetricBodyIdLegacy",
         "security": [
           {
             "BearerAuth": []
@@ -2420,8 +2451,8 @@
         "x-ts-sdk-exclude": true,
         "deprecated": true,
         "x-hidden": true,
-        "summary": "Update an existing metric (deprecated)",
-        "description": "Deprecated. Use `PUT /v1/metrics/{metric_id}` instead.",
+        "summary": "Update a metric by body ID (deprecated)",
+        "description": "Deprecated. Use `PATCH /v1/projects/{project_id}/metrics/{metric_id}` with a data plane API key instead.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2449,7 +2480,7 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "deleteMetricLegacy",
+        "operationId": "deleteMetricQueryIdLegacy",
         "security": [
           {
             "BearerAuth": []
@@ -2459,8 +2490,8 @@
         "x-ts-sdk-exclude": true,
         "deprecated": true,
         "x-hidden": true,
-        "summary": "Delete a metric (deprecated)",
-        "description": "Deprecated. Use `DELETE /v1/metrics/{metric_id}` instead.",
+        "summary": "Delete a metric by query ID (deprecated)",
+        "description": "Deprecated. Use `DELETE /v1/projects/{project_id}/metrics/{metric_id}` with a data plane API key instead.",
         "parameters": [
           {
             "name": "metric_id",
@@ -2541,6 +2572,53 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Metrics"
+        ],
+        "operationId": "createMetric",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "create",
+        "x-ts-sdk-name": "create",
+        "summary": "Create a new metric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the metric"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMetricRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metric created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMetricResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/metrics/{metric_id}": {
@@ -2548,16 +2626,22 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "updateMetric",
+        "operationId": "updateMetricLegacy",
         "security": [
           {
             "BearerAuth": []
           }
         ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "updateMetric",
+          "discriminator": "project_id"
+        },
         "x-cli-name": "update",
         "x-ts-sdk-name": "update",
-        "summary": "Update an existing metric",
-        "description": "Update a metric's editable fields. Only fields included in the request body are modified.",
+        "summary": "Update an existing metric (deprecated)",
+        "description": "Deprecated. Use `PATCH /v1/projects/{project_id}/metrics/{metric_id}` with a data plane API key instead. Updates a metric's editable fields. Only fields included in the request body are modified.",
         "parameters": [
           {
             "in": "path",
@@ -2589,6 +2673,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project."
           }
         }
       },
@@ -2596,15 +2683,22 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "deleteMetric",
+        "operationId": "deleteMetricLegacy",
         "security": [
           {
             "BearerAuth": []
           }
         ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "deleteMetric",
+          "discriminator": "project_id"
+        },
         "x-cli-name": "delete",
         "x-ts-sdk-name": "delete",
-        "summary": "Delete a metric",
+        "summary": "Delete a metric (deprecated)",
+        "description": "Deprecated. Use `DELETE /v1/projects/{project_id}/metrics/{metric_id}` with a data plane API key instead.",
         "parameters": [
           {
             "in": "path",
@@ -2626,6 +2720,120 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project. Deleting a metric that was already deleted succeeds."
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/metrics/{metric_id}": {
+      "patch": {
+        "tags": [
+          "Metrics"
+        ],
+        "operationId": "updateMetric",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "update",
+        "x-ts-sdk-name": "update",
+        "summary": "Update an existing metric",
+        "description": "Update a metric's editable fields. Only fields included in the request body are modified.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the metric"
+          },
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the metric to update"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMetricRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metric updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateMetricResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Metrics"
+        ],
+        "operationId": "deleteMetric",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "delete",
+        "x-ts-sdk-name": "delete",
+        "summary": "Delete a metric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the metric"
+          },
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the metric to delete"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metric deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteMetricResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project. Deleting a metric that was already deleted succeeds."
           }
         }
       }
@@ -2635,16 +2843,22 @@
         "tags": [
           "Metric Versions"
         ],
-        "operationId": "getMetricVersions",
+        "operationId": "getMetricVersionsLegacy",
         "security": [
           {
             "BearerAuth": []
           }
         ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "getMetricVersions",
+          "discriminator": "project_id"
+        },
         "x-cli-name": "list",
         "x-ts-sdk-name": "list",
-        "summary": "List versions for a metric",
-        "description": "Retrieve all snapshot versions of the metric's definition, ordered oldest-first. Returns the full version history unpaginated.",
+        "summary": "List versions for a metric (deprecated)",
+        "description": "Deprecated. Use `GET /v1/projects/{project_id}/metrics/{metric_id}/versions` with a data plane API key instead. Retrieves all snapshot versions of the metric's definition, ordered oldest-first. Returns the full version history unpaginated.",
         "parameters": [
           {
             "in": "path",
@@ -2668,7 +2882,7 @@
             }
           },
           "404": {
-            "description": "No metric with the given `metric_id` exists in the caller's scope."
+            "description": "No metric with the given `metric_id` exists in the project."
           }
         }
       },
@@ -2676,16 +2890,22 @@
         "tags": [
           "Metric Versions"
         ],
-        "operationId": "createMetricVersion",
+        "operationId": "createMetricVersionLegacy",
         "security": [
           {
             "BearerAuth": []
           }
         ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "createMetricVersion",
+          "discriminator": "project_id"
+        },
         "x-cli-name": "create",
         "x-ts-sdk-name": "create",
-        "summary": "Create a new metric version",
-        "description": "Snapshot the supplied metric definition as a new version. By default the version is created as a draft (`deployed: false`); set `deploy_immediately: true` to also make it the live version in the same transaction.",
+        "summary": "Create a new metric version (deprecated)",
+        "description": "Deprecated. Use `POST /v1/projects/{project_id}/metrics/{metric_id}/versions` with a data plane API key instead. Snapshots the supplied metric definition as a new version. By default the version is created as a draft (`deployed: false`); set `deploy_immediately: true` to also make it the live version in the same transaction.",
         "parameters": [
           {
             "in": "path",
@@ -2722,7 +2942,122 @@
             "description": "Invalid `content` payload. Fails cross-field validation (e.g. an `LLM` metric without `model_provider`/`model_name`)."
           },
           "404": {
-            "description": "No metric with the given `metric_id` exists in the caller's scope."
+            "description": "No metric with the given `metric_id` exists in the project."
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/metrics/{metric_id}/versions": {
+      "get": {
+        "tags": [
+          "Metric Versions"
+        ],
+        "operationId": "getMetricVersions",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "list",
+        "x-ts-sdk-name": "list",
+        "summary": "List versions for a metric",
+        "description": "Retrieve all snapshot versions of the metric's definition, ordered oldest-first. Returns the full version history unpaginated.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the metric"
+          },
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the metric whose versions are being listed"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metric versions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMetricVersionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Metric Versions"
+        ],
+        "operationId": "createMetricVersion",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "create",
+        "x-ts-sdk-name": "create",
+        "summary": "Create a new metric version",
+        "description": "Snapshot the supplied metric definition as a new version. By default the version is created as a draft (`deployed: false`); set `deploy_immediately: true` to also make it the live version in the same transaction. A request that sets `deploy_immediately: true` also requires the `project.metric.put` permission.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the metric"
+          },
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the metric to version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMetricVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metric version created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMetricVersionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid `content` payload. Fails cross-field validation (e.g. an `LLM` metric without `model_provider`/`model_name`)."
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project."
           }
         }
       }
@@ -2732,16 +3067,22 @@
         "tags": [
           "Metric Versions"
         ],
-        "operationId": "deployMetricVersion",
+        "operationId": "deployMetricVersionLegacy",
         "security": [
           {
             "BearerAuth": []
           }
         ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "deployMetricVersion",
+          "discriminator": "project_id"
+        },
         "x-cli-name": "deploy",
         "x-ts-sdk-name": "deploy",
-        "summary": "Deploy a specific metric version",
-        "description": "Mark the named version as the live version for the metric, unmarking any previously deployed version.",
+        "summary": "Deploy a specific metric version (deprecated)",
+        "description": "Deprecated. Use `POST /v1/projects/{project_id}/metrics/{metric_id}/versions/{version_name}/deploy` with a data plane API key instead. Marks the named version as the live version for the metric, unmarking any previously deployed version.",
         "parameters": [
           {
             "in": "path",
@@ -2774,7 +3115,68 @@
             }
           },
           "404": {
-            "description": "No metric with the given `metric_id` exists in the caller's scope, or no version with the given `version_name` exists for that metric."
+            "description": "No metric with the given `metric_id` exists in the project, or no version with the given `version_name` exists for that metric."
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/metrics/{metric_id}/versions/{version_name}/deploy": {
+      "post": {
+        "tags": [
+          "Metric Versions"
+        ],
+        "operationId": "deployMetricVersion",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "deploy",
+        "x-ts-sdk-name": "deploy",
+        "summary": "Deploy a specific metric version",
+        "description": "Mark the named version as the live version for the metric, unmarking any previously deployed version.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the metric"
+          },
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the metric"
+          },
+          {
+            "in": "path",
+            "name": "version_name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The name of the version to deploy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metric version deployed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeployMetricVersionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No metric with the given `metric_id` exists in the project, or no version with the given `version_name` exists for that metric."
           }
         }
       }
@@ -2784,16 +3186,81 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "runMetric",
+        "operationId": "runMetricLegacy",
         "security": [
           {
             "BearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-hidden": true,
+        "x-twin": {
+          "op": "runMetric",
+          "discriminator": "project_id"
+        },
+        "x-cli-name": "run",
+        "x-ts-sdk-name": "run",
+        "summary": "Run a metric evaluation (deprecated)",
+        "description": "Deprecated. Use `POST /v1/projects/{project_id}/metrics/run` with a data plane API key instead. Executes a metric on a specific event.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunMetricRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metric evaluation succeeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunMetricResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Either the request body failed validation (malformed metric or event), or the metric could not be evaluated because the request was deficient before any compute ran (the metric requires ground truth the event lacks, or the metric config is invalid). The error `message` describes the specific cause."
+          },
+          "422": {
+            "description": "Could not process content. A compute request was dispatched but evaluation failed — e.g. the metric's code raised an error (`errorCode` `execution_error`, `compilation_error`) or the LLM evaluator's template/provider/response failed (`template_render_error`, `llm_response_parse_error`, ...). The error `message` carries the evaluator's detailed failure text."
+          },
+          "500": {
+            "description": "Internal error while running the metric."
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/metrics/run": {
+      "post": {
+        "tags": [
+          "Metrics"
+        ],
+        "operationId": "runMetric",
+        "security": [
+          {
+            "DataPlaneApiKey": []
           }
         ],
         "x-cli-name": "run",
         "x-ts-sdk-name": "run",
         "summary": "Run a metric evaluation",
         "description": "Execute a metric on a specific event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project whose workspace runs the metric"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2832,7 +3299,7 @@
         "tags": [
           "Metrics"
         ],
-        "operationId": "runMetricLegacy",
+        "operationId": "runMetricRunMetricPathLegacy",
         "security": [
           {
             "BearerAuth": []
@@ -2842,8 +3309,8 @@
         "x-hidden": true,
         "x-cli-exclude": true,
         "x-ts-sdk-exclude": true,
-        "summary": "Run a metric evaluation (deprecated)",
-        "description": "Deprecated. Use `POST /v1/metrics/run` instead.",
+        "summary": "Run a metric evaluation by the run_metric path (deprecated)",
+        "description": "Deprecated. Use `POST /v1/projects/{project_id}/metrics/run` with a data plane API key instead.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3450,7 +3917,7 @@
         "tags": [
           "Datapoints"
         ],
-        "description": "Permanently delete a datapoint by its unique identifier, and remove it from every dataset that holds it. Answers 404 when the project holds no such datapoint. Requires only the `project.datapoint.delete` permission.",
+        "description": "Permanently delete a datapoint by its unique identifier, and remove it from every dataset that holds it and every dataset version that included it. Answers 404 when the project holds no such datapoint. Requires only the `project.datapoint.delete` permission.",
         "parameters": [
           {
             "name": "project_id",
@@ -4195,6 +4662,71 @@
         }
       }
     },
+    "/v1/projects/{project_id}/datasets/{dataset_id}/datapoints/remove": {
+      "post": {
+        "tags": [
+          "Datasets"
+        ],
+        "summary": "Remove datapoints from a dataset",
+        "operationId": "removeDatapoints",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "remove-datapoints",
+        "x-ts-sdk-name": "removeDatapoints",
+        "description": "Remove up to 1000 datapoints from a dataset in one request, recorded as one dataset version. The datapoints themselves are not deleted, only dereferenced from the dataset. An id the dataset does not hold is skipped, and a request that removes nothing records no version.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the dataset"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveDatapointsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Datapoints removed from the dataset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveDatapointsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body lists no datapoint ids, more than 1000, or an unknown field."
+          },
+          "404": {
+            "description": "No dataset with the given `dataset_id` exists in the project."
+          }
+        }
+      }
+    },
     "/v1/projects/{project_id}/datasets/{dataset_id}/datapoints/{datapoint_id}": {
       "delete": {
         "tags": [
@@ -4249,6 +4781,313 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/datasets/{dataset_id}/versions": {
+      "get": {
+        "tags": [
+          "Datasets"
+        ],
+        "summary": "List dataset versions",
+        "operationId": "listDatasetVersions",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "list-versions",
+        "x-ts-sdk-name": "listVersions",
+        "description": "List a dataset's versions, newest first. Each write that changes which datapoints a dataset holds, or their content, records one version. Versions are numbered from 1, and each one counts the datapoints it added, edited, and removed. A dataset that has never held a datapoint has no versions.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the dataset"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Number of results per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDatasetVersionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (invalid page or limit)"
+          },
+          "404": {
+            "description": "The project holds no such dataset"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/datasets/{dataset_id}/versions/{dataset_version}": {
+      "get": {
+        "tags": [
+          "Datasets"
+        ],
+        "summary": "Get a dataset version",
+        "operationId": "getDatasetVersion",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "get-version",
+        "x-ts-sdk-name": "getVersion",
+        "description": "Get one version of a dataset, with the number of datapoints it added, edited, and removed.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_version",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "The version number"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDatasetVersionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (the version is not a positive integer)"
+          },
+          "404": {
+            "description": "The project holds no such dataset, or the dataset has no such version"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Datasets"
+        ],
+        "summary": "Update a dataset version",
+        "operationId": "updateDatasetVersion",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "update-version",
+        "x-ts-sdk-name": "updateVersion",
+        "description": "Set or clear the label of one dataset version. The label is the only field a version allows changing. Changing it creates no dataset version.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_version",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "The version number"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchDatasetVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatchDatasetVersionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (the version is not a positive integer, or the label is empty, over 200 characters, or contains a line break or other control character)"
+          },
+          "404": {
+            "description": "The project holds no such dataset, or the dataset has no such version"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/datasets/{dataset_id}/versions/{dataset_version}/datapoints": {
+      "get": {
+        "tags": [
+          "Datasets"
+        ],
+        "summary": "List the datapoints of a dataset version",
+        "operationId": "listDatasetVersionDatapoints",
+        "security": [
+          {
+            "DataPlaneApiKey": []
+          }
+        ],
+        "x-cli-name": "list-version-datapoints",
+        "x-ts-sdk-name": "listVersionDatapoints",
+        "description": "Fetch a snapshot of a dataset's datapoints at a given version, newest first by created_at. Each datapoint has the content it had at that version, even if it was edited later. Deleted datapoints are omitted from all versions, including versions that predate the deletion.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the project that owns the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unique identifier of the dataset"
+          },
+          {
+            "in": "path",
+            "name": "dataset_version",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "The version number"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Number of results per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDatasetVersionDatapointsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (the version is not a positive integer, or an invalid page or limit)"
+          },
+          "404": {
+            "description": "The project holds no such dataset, or the dataset has no such version"
           }
         }
       }
@@ -4377,7 +5216,7 @@
         "tags": [
           "Experiments"
         ],
-        "description": "Deprecated. Use `GET /v1/projects/{project_id}/runs` with a data plane API key instead. Lists experiment runs with optional filtering by dataset, status, name, date range, and specific run IDs. Results are paginated and sortable.",
+        "description": "Deprecated. Use `GET /v1/projects/{project_id}/runs` with a data plane API key instead. Lists experiment runs with optional filtering by dataset, dataset version, status, name, date range, and specific run IDs. Results are paginated and sortable.",
         "parameters": [
           {
             "in": "query",
@@ -4387,6 +5226,17 @@
               "type": "string"
             },
             "description": "Filter by dataset ID"
+          },
+          {
+            "in": "query",
+            "name": "dataset_version",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Filter by the dataset version the runs evaluated. Requires dataset_id."
           },
           {
             "in": "query",
@@ -5572,7 +6422,7 @@
         "tags": [
           "Experiments"
         ],
-        "description": "List experiment runs with optional filtering by dataset, status, name, date range, and specific run IDs. Results are paginated and sortable.",
+        "description": "List experiment runs with optional filtering by dataset, dataset version, status, name, date range, and specific run IDs. Results are paginated and sortable.",
         "parameters": [
           {
             "in": "path",
@@ -5591,6 +6441,17 @@
               "type": "string"
             },
             "description": "Filter by dataset ID"
+          },
+          {
+            "in": "query",
+            "name": "dataset_version",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Filter by the dataset version the runs evaluated. Requires dataset_id."
           },
           {
             "in": "query",
@@ -5728,7 +6589,7 @@
         "tags": [
           "Experiments"
         ],
-        "description": "Create a new experiment run to track an evaluation against a dataset.",
+        "description": "Create a new experiment run to track an evaluation against a dataset. A run on a dataset records the dataset version it evaluates, which is the version named in the request or the dataset's latest version when the run is created.",
         "parameters": [
           {
             "in": "path",
@@ -9302,6 +10163,73 @@
           "datapoints"
         ]
       },
+      "DatasetVersion": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "added": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Datapoints added in this version"
+          },
+          "edited": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Datapoints whose content changed in this version"
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Datapoints removed in this version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the version was recorded. Version 1 of a dataset that held datapoints before versioning carries the dataset's created_at."
+          },
+          "created_by_actor_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Type of the authenticated actor whose request recorded the version, such as USER or FINE_GRAINED_API_KEY_DP. Null for version 1 of a dataset that held datapoints before versioning."
+          },
+          "created_by_actor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of that actor: the user id, or the API key id. Null when created_by_actor_type is null."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A short note describing the version, such as what changed in it. Null when the version has none."
+          }
+        },
+        "required": [
+          "dataset_id",
+          "version",
+          "added",
+          "edited",
+          "removed",
+          "created_at",
+          "created_by_actor_type",
+          "created_by_actor_id",
+          "label"
+        ],
+        "additionalProperties": false
+      },
       "CreateDatasetRequest": {
         "type": "object",
         "properties": {
@@ -9457,6 +10385,26 @@
         "description": "Path parameters for DELETE /datasets/{dataset_id}/{datapoint_id} (deprecated — use DELETE /datasets/{dataset_id}/datapoints/{datapoint_id})",
         "deprecated": true
       },
+      "RemoveDatapointsRequest": {
+        "type": "object",
+        "properties": {
+          "datapoint_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Datapoints to remove from the dataset, at most 1000. An id the dataset does not hold is skipped."
+          }
+        },
+        "required": [
+          "datapoint_ids"
+        ],
+        "additionalProperties": false,
+        "description": "Request body for POST /v1/projects/{project_id}/datasets/{dataset_id}/datapoints/remove"
+      },
       "CreateDatasetResponse": {
         "type": "object",
         "properties": {
@@ -9571,6 +10519,199 @@
           "message"
         ],
         "description": "Response for DELETE /datasets/{dataset_id}/datapoints/{datapoint_id}"
+      },
+      "RemoveDatapointsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/RemoveDatapointsResponseData"
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "ListDatasetVersionsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatasetVersion"
+            },
+            "description": "Versions, newest first"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "pagination"
+        ],
+        "additionalProperties": false
+      },
+      "GetDatasetVersionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/DatasetVersion"
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PatchDatasetVersionRequest": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The version label: one line of 1-200 characters after trimming, with no line breaks or other control characters. Null clears it."
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "Request body for PATCH /datasets/{dataset_id}/versions/{dataset_version}"
+      },
+      "PatchDatasetVersionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/DatasetVersion"
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "DatasetVersionDatapoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "ground_truth": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {}
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {}
+          },
+          "linked_event": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the datapoint was last updated. Equals created_at for a datapoint that was never updated. For a datapoint edited after this version, this is the time of its last edit at or before the version. Otherwise it is the datapoint's current updated_at, which writes to fields outside the snapshot also advance. Null on some legacy datapoints."
+          }
+        },
+        "required": [
+          "id",
+          "inputs",
+          "history",
+          "ground_truth",
+          "metadata",
+          "linked_event",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "ListDatasetVersionDatapointsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatasetVersionDatapoint"
+            },
+            "description": "Datapoints the dataset held at the version, newest first by created_at"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "pagination"
+        ],
+        "additionalProperties": false
       },
       "FiltersArray": {
         "type": "array",
@@ -9724,6 +10865,11 @@
             "additionalProperties": {},
             "description": "Metric values computed for the event"
           },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores for the event, keyed by evaluator slug"
+          },
           "user_properties": {
             "type": "object",
             "additionalProperties": {},
@@ -9832,6 +10978,11 @@
             "type": "object",
             "additionalProperties": {},
             "description": "Metric values computed for the event"
+          },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores for the event, keyed by evaluator slug"
           },
           "user_properties": {
             "type": "object",
@@ -9946,6 +11097,11 @@
             "additionalProperties": {},
             "description": "Metric values to merge into the event"
           },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores to merge into the event, keyed by evaluator slug"
+          },
           "outputs": {
             "type": [
               "object",
@@ -10003,6 +11159,11 @@
             "type": "object",
             "additionalProperties": {},
             "description": "Metric values to merge into the event"
+          },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores to merge into the event, keyed by evaluator slug"
           },
           "outputs": {
             "type": [
@@ -10136,6 +11297,11 @@
             "type": "object",
             "additionalProperties": {},
             "description": "Metric values computed for the event"
+          },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores for the event, keyed by evaluator slug"
           },
           "user_properties": {
             "type": "object",
@@ -10721,6 +11887,15 @@
               "null"
             ]
           },
+          "dataset_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Version of dataset_id the run evaluated. Null when the run has no dataset, an offline (EXT-) dataset or a dataset_id outside the project, when the dataset had no datapoints when the run was created, or when the run predates dataset versioning."
+          },
           "dataset_name": {
             "type": [
               "string",
@@ -10892,6 +12067,12 @@
               "null"
             ]
           },
+          "dataset_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Version of dataset_id the run evaluates. Defaults to the dataset's latest version when the run is created. Requires dataset_id, and must be a version the dataset has."
+          },
           "event_ids": {
             "type": "array",
             "items": {
@@ -11004,6 +12185,12 @@
             "type": "string",
             "minLength": 1,
             "description": "Filter by dataset ID"
+          },
+          "dataset_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Filter by the dataset version the runs evaluated. Requires dataset_id."
           },
           "page": {
             "type": "integer",
@@ -12457,7 +13644,7 @@
           "criteria"
         ],
         "additionalProperties": false,
-        "description": "Metric definition snapshot accepted by POST /v1/metrics/{metric_id}/versions.\nFive fields are optional and fall back to server-side defaults when omitted:\n- `description` → `\"\"`\n- `return_type` → `\"float\"`\n- `enabled_in_prod` → `true` for HUMAN metrics, `false` otherwise\n- `sampling_percentage` → `10`\n- `filters` → `{ \"filterArray\": [] }`"
+        "description": "Metric definition snapshot for a new metric version.\nFive fields are optional and fall back to server-side defaults when omitted:\n- `description` → `\"\"`\n- `return_type` → `\"float\"`\n- `enabled_in_prod` → `true` for HUMAN metrics, `false` otherwise\n- `sampling_percentage` → `10`\n- `filters` → `{ \"filterArray\": [] }`"
       },
       "MetricVersion": {
         "type": "object",
@@ -12511,7 +13698,7 @@
           "content"
         ],
         "additionalProperties": false,
-        "description": "Request body for POST /v1/metrics/{metric_id}/versions"
+        "description": "A new version of a metric: its definition, a message, and whether to deploy it."
       },
       "GetMetricVersionsResponse": {
         "type": "object",
@@ -12534,7 +13721,7 @@
           "data"
         ],
         "additionalProperties": false,
-        "description": "Response for GET /v1/metrics/{metric_id}/versions"
+        "description": "The versions of a metric, oldest first."
       },
       "CreateMetricVersionResponse": {
         "type": "object",
@@ -12554,7 +13741,7 @@
           "data"
         ],
         "additionalProperties": false,
-        "description": "Response for POST /v1/metrics/{metric_id}/versions"
+        "description": "The metric version that was created."
       },
       "DeployMetricVersionResponse": {
         "type": "object",
@@ -14332,6 +15519,236 @@
         ],
         "additionalProperties": false
       },
+      "HumanScoreFormBooleanInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "radio"
+            ]
+          },
+          "true_label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Label for true. Defaults to Yes and must differ from the label for false."
+          },
+          "false_label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Label for false. Defaults to No and must differ from the label for true."
+          }
+        },
+        "required": [
+          "type",
+          "control"
+        ],
+        "additionalProperties": false,
+        "description": "Thumbs up or thumbs down input for a boolean score."
+      },
+      "HumanScoreFormCategoricalInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "categorical"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "select",
+              "radio"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "control"
+        ],
+        "additionalProperties": false,
+        "description": "Dropdown or radio buttons for choosing a category from the score schema."
+      },
+      "HumanScoreFormStringInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "string"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "text",
+              "textarea"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "control"
+        ],
+        "additionalProperties": false,
+        "description": "Single-line or multiline text input for a string score."
+      },
+      "HumanScoreFormNumberInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "numeric"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "control"
+        ],
+        "additionalProperties": false,
+        "description": "Number input for a numeric score."
+      },
+      "HumanScoreFormStarsInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "numeric"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "stars"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10,
+            "description": "Number of stars in the rating control."
+          }
+        },
+        "required": [
+          "type",
+          "control",
+          "count"
+        ],
+        "additionalProperties": false,
+        "description": "Star rating input for a numeric score."
+      },
+      "HumanScoreFormSliderInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "numeric"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "slider"
+            ]
+          },
+          "min": {
+            "type": "number",
+            "description": "Lowest selectable score. Must be less than the maximum."
+          },
+          "max": {
+            "type": "number",
+            "description": "Highest selectable score. Must be greater than the minimum."
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Positive increment that divides the range evenly."
+          }
+        },
+        "required": [
+          "type",
+          "control",
+          "min",
+          "max",
+          "step"
+        ],
+        "additionalProperties": false,
+        "description": "Slider for a numeric score. Integer scores require whole-number bounds and step."
+      },
+      "HumanScoreFormJsonInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "generic"
+            ]
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "control"
+        ],
+        "additionalProperties": false,
+        "description": "JSON editor for entering a score that conforms to a custom score schema."
+      },
+      "HumanScoreForm": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HumanScoreFormBooleanInput"
+              },
+              {
+                "$ref": "#/components/schemas/HumanScoreFormCategoricalInput"
+              },
+              {
+                "$ref": "#/components/schemas/HumanScoreFormStringInput"
+              },
+              {
+                "$ref": "#/components/schemas/HumanScoreFormNumberInput"
+              },
+              {
+                "$ref": "#/components/schemas/HumanScoreFormStarsInput"
+              },
+              {
+                "$ref": "#/components/schemas/HumanScoreFormSliderInput"
+              },
+              {
+                "$ref": "#/components/schemas/HumanScoreFormJsonInput"
+              }
+            ]
+          }
+        },
+        "required": [
+          "input"
+        ],
+        "additionalProperties": false
+      },
       "HumanEvaluatorConfig": {
         "type": "object",
         "properties": {
@@ -14349,6 +15766,10 @@
           },
           "test_criteria": {
             "$ref": "#/components/schemas/EvaluatorTestCriteria"
+          },
+          "score_form": {
+            "$ref": "#/components/schemas/HumanScoreForm",
+            "description": "Required when creating or replacing a Human evaluator."
           }
         },
         "required": [
@@ -15836,8 +17257,32 @@
           "modifiedCount"
         ]
       },
+      "RemoveDatapointsResponseData": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Datapoints removed. Excludes ids the dataset did not hold."
+          },
+          "dataset_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "The dataset version that records the removal. Null when the dataset held none of the datapoints."
+          }
+        },
+        "required": [
+          "removed",
+          "dataset_version"
+        ],
+        "additionalProperties": false
+      },
       "EventFeedback": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
           "ground_truth": {}
         }
@@ -15937,6 +17382,11 @@
             "type": "object",
             "additionalProperties": {},
             "description": "Metric values computed for the event"
+          },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores for the event, keyed by evaluator slug"
           },
           "user_properties": {
             "type": "object",
@@ -16084,6 +17534,11 @@
             "type": "object",
             "additionalProperties": {},
             "description": "Metric values computed for the event"
+          },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Evaluation scores for the event, keyed by evaluator slug"
           },
           "user_properties": {
             "type": "object",
@@ -16599,7 +18054,7 @@
           },
           "workspace_id": {
             "type": "string",
-            "description": "Deprecated: ignored. The workspace whose provider credentials run the metric is derived from the caller’s authenticated scope.",
+            "description": "Deprecated: ignored. The metric runs with the provider credentials of the workspace that contains the request’s project.",
             "deprecated": true
           },
           "feedback": {
@@ -16829,7 +18284,7 @@
           },
           "workspace_id": {
             "type": "string",
-            "description": "Deprecated: ignored. The workspace whose provider credentials run the metric is derived from the caller’s authenticated scope.",
+            "description": "Deprecated: ignored. The metric runs with the provider credentials of the workspace that contains the request’s project.",
             "deprecated": true
           },
           "feedback": {
@@ -17228,6 +18683,7 @@
       },
       "PostSessionRequestFeedback": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
           "ground_truth": {}
         }
