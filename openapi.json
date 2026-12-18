@@ -6,7 +6,7 @@
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "1.24.0"
+    "version": "1.25.0"
   },
   "servers": [
     {
@@ -11730,12 +11730,46 @@
           "metrics": {
             "type": "array",
             "items": {}
+          },
+          "evaluations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExperimentDatapointScore"
+            }
           }
         },
         "required": [
           "session_id",
           "passed"
         ]
+      },
+      "ExperimentDatapointScore": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Full path of a numeric or boolean field under evaluations, including nested fields such as evaluations.quality.details.matches. Booleans are 0 or 1."
+          },
+          "event_name": {
+            "type": "string",
+            "description": "Name of the event that contains this field"
+          },
+          "event_type": {
+            "type": "string",
+            "description": "Type of the event that contains this field"
+          },
+          "value": {
+            "type": "number",
+            "description": "Value of this field on one event for the datapoint"
+          }
+        },
+        "required": [
+          "field",
+          "event_name",
+          "event_type",
+          "value"
+        ],
+        "additionalProperties": false
       },
       "EventDetail": {
         "type": "object",
@@ -11994,6 +12028,20 @@
               ]
             },
             "description": "Metric name → value, merged from numeric, float, and boolean ClickHouse columns"
+          },
+          "evaluations": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "description": "All numeric and boolean fields under evaluations, keyed by full event path (for example evaluations.quality.score)."
           }
         },
         "required": [
@@ -12544,6 +12592,9 @@
           "metrics": {
             "$ref": "#/components/schemas/MetricsAggregation"
           },
+          "evaluations": {
+            "$ref": "#/components/schemas/EvaluationsAggregation"
+          },
           "datapoints": {
             "type": "array",
             "items": {
@@ -12572,6 +12623,60 @@
         ],
         "description": "Evaluation summary for an experiment run: pass/fail results, metric aggregations, per-datapoint results, event details, and the experiment run object."
       },
+      "EvaluationsAggregation": {
+        "type": "object",
+        "properties": {
+          "aggregation_function": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExperimentScoreAggregate"
+            }
+          }
+        },
+        "required": [
+          "aggregation_function",
+          "details"
+        ]
+      },
+      "ExperimentScoreAggregate": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Full path of a numeric or boolean field under evaluations, including nested fields such as evaluations.quality.details.matches. Booleans are 0 or 1."
+          },
+          "event_name": {
+            "type": "string",
+            "description": "Name of the event that contains this field"
+          },
+          "event_type": {
+            "type": "string",
+            "description": "Type of the event that contains this field"
+          },
+          "aggregate": {
+            "type": "number",
+            "description": "Value computed with aggregate_function, which defaults to average"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "One value per matching event in descending order. A session can contribute multiple values."
+          }
+        },
+        "required": [
+          "field",
+          "event_name",
+          "event_type",
+          "aggregate",
+          "values"
+        ],
+        "additionalProperties": false
+      },
       "GetExperimentRunCompareResponse": {
         "type": "object",
         "properties": {
@@ -12579,6 +12684,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MetricComparison"
+            }
+          },
+          "evaluations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExperimentScoreComparison"
             }
           },
           "commonDatapoints": {
@@ -12608,6 +12719,99 @@
           "new_run"
         ],
         "description": "Comparison between two experiment runs including metrics, common datapoints, and event details"
+      },
+      "ExperimentScoreComparison": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Full path of a numeric or boolean field under evaluations, including nested fields such as evaluations.quality.details.matches. Booleans are 0 or 1."
+          },
+          "event_name": {
+            "type": "string",
+            "description": "Name of the event that contains this field"
+          },
+          "event_type": {
+            "type": "string",
+            "description": "Type of the event that contains this field"
+          },
+          "old_aggregate": {
+            "type": "number",
+            "description": "Value of the requested aggregate across the baseline run"
+          },
+          "new_aggregate": {
+            "type": "number",
+            "description": "Value of the requested aggregate across the new run"
+          },
+          "old_values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "All observed values in the baseline run, in descending order"
+          },
+          "new_values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "All observed values in the new run, in descending order"
+          },
+          "found_count": {
+            "type": "integer",
+            "description": "Number of shared datapoints with a value in both runs"
+          },
+          "improved_count": {
+            "type": "integer",
+            "description": "Number of datapoints with a higher value in the new run"
+          },
+          "degraded_count": {
+            "type": "integer",
+            "description": "Number of datapoints with a lower value in the new run"
+          },
+          "same_count": {
+            "type": "integer",
+            "description": "Number of datapoints with equal values in both runs"
+          },
+          "improved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Datapoint IDs with a higher value in the new run"
+          },
+          "degraded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Datapoint IDs with a lower value in the new run"
+          },
+          "same": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Datapoint IDs with equal values in both runs"
+          }
+        },
+        "required": [
+          "field",
+          "event_name",
+          "event_type",
+          "old_aggregate",
+          "new_aggregate",
+          "old_values",
+          "new_values",
+          "found_count",
+          "improved_count",
+          "degraded_count",
+          "same_count",
+          "improved",
+          "degraded",
+          "same"
+        ],
+        "additionalProperties": false
       },
       "GetExperimentRunMetricsResponse": {
         "type": "object",
